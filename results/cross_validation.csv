@@ -1,0 +1,6 @@
+model,accuracy_mean,accuracy_std,macro_f1_mean,macro_f1_std
+Scaled logistic regression,0.979064,0.027713,0.979637,0.027283
+Scaled KNN (k=5),0.950739,0.035274,0.951248,0.036463
+Scaled KNN (k=3),0.936946,0.025423,0.938714,0.026709
+Unscaled KNN (k=5),0.704680,0.038642,0.685037,0.034307
+Majority-class baseline,0.401232,0.010256,0.190869,0.003472

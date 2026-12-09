@@ -1,11 +1,18 @@
 from pathlib import Path
 
+import pandas as pd
 from matplotlib.figure import Figure
 from sklearn.datasets import load_wine
-from sklearn.model_selection import train_test_split
+from sklearn.dummy import DummyClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import StratifiedKFold, cross_validate, train_test_split
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 
 FIGURES_DIR = Path(__file__).resolve().parent / "figures"
+RESULTS_DIR = Path(__file__).resolve().parent / "results"
 EXPLORATION_FEATURES = ("flavanoids", "color_intensity", "proline")
 
 
@@ -45,6 +52,48 @@ def plot_correlations(features):
     figure.savefig(FIGURES_DIR / "feature_correlations.png", dpi=160)
 
 
+def build_models():
+    return {
+        "Majority-class baseline": DummyClassifier(strategy="most_frequent"),
+        "Unscaled KNN (k=5)": KNeighborsClassifier(n_neighbors=5),
+        "Scaled KNN (k=3)": make_pipeline(
+            StandardScaler(), KNeighborsClassifier(n_neighbors=3)
+        ),
+        "Scaled KNN (k=5)": make_pipeline(
+            StandardScaler(), KNeighborsClassifier(n_neighbors=5)
+        ),
+        "Scaled logistic regression": make_pipeline(
+            StandardScaler(), LogisticRegression(max_iter=1000)
+        ),
+    }
+
+
+def compare_models(models, features, labels):
+    folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    rows = []
+    for name, model in models.items():
+        scores = cross_validate(
+            model,
+            features,
+            labels,
+            cv=folds,
+            scoring=("accuracy", "f1_macro"),
+            error_score="raise",
+        )
+        accuracy = scores["test_accuracy"]
+        macro_f1 = scores["test_f1_macro"]
+        rows.append(
+            {
+                "model": name,
+                "accuracy_mean": accuracy.mean(),
+                "accuracy_std": accuracy.std(),
+                "macro_f1_mean": macro_f1.mean(),
+                "macro_f1_std": macro_f1.std(),
+            }
+        )
+    return pd.DataFrame(rows).sort_values("macro_f1_mean", ascending=False)
+
+
 def main():
     wine = load_wine(as_frame=True)
     features = wine.data
@@ -78,6 +127,14 @@ def main():
     plot_feature_distributions(train_features, train_labels, wine.target_names)
     plot_correlations(train_features)
     print(f"Saved exploration figures to {FIGURES_DIR}")
+
+    results = compare_models(build_models(), train_features, train_labels)
+    print("Training cross-validation results:")
+    print(results.to_string(index=False, float_format="{:.4f}".format))
+    RESULTS_DIR.mkdir(exist_ok=True)
+    results_path = RESULTS_DIR / "cross_validation.csv"
+    results.to_csv(results_path, index=False, float_format="%.6f")
+    print(f"Saved cross-validation results to {results_path}")
 
 
 if __name__ == "__main__":

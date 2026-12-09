@@ -37,3 +37,25 @@ Two observations from the training set:
 2. Median color intensity is highest in `class_2` (7.40) and lowest in `class_1`
    (2.90). This feature may help distinguish those two cultivars.
 
+## Model comparison
+
+The 142 training samples were evaluated with five stratified folds using
+`shuffle=True` and `random_state=42`. For scaled KNN and logistic regression,
+`StandardScaler` is part of the pipeline. It learns each feature's mean and
+standard deviation from the fitting portion of each fold. The script records
+the means and standard deviations of both metrics in
+[`results/cross_validation.csv`](results/cross_validation.csv).
+
+| Model | Mean accuracy | Mean macro F1 |
+| --- | ---: | ---: |
+| Scaled logistic regression | 0.979 | 0.980 |
+| Scaled KNN (k=5) | 0.951 | 0.951 |
+| Scaled KNN (k=3) | 0.937 | 0.939 |
+| Unscaled KNN (k=5) | 0.705 | 0.685 |
+| Majority-class baseline | 0.401 | 0.191 |
+
+KNN classifies a sample by the classes of its nearest neighbors. A feature
+with large numeric differences can dominate Euclidean distance and change
+which neighbors vote. At `k=5`, scaling raised mean macro F1 from 0.685 to
+0.951. Scaled logistic regression
+led on both metrics and is the candidate for final held-out evaluation.
