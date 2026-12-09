@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import joblib
 import pandas as pd
 from matplotlib.figure import Figure
 from sklearn.datasets import load_wine
@@ -13,8 +14,10 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 
-FIGURES_DIR = Path(__file__).resolve().parent / "figures"
-RESULTS_DIR = Path(__file__).resolve().parent / "results"
+PROJECT_DIR = Path(__file__).resolve().parent
+FIGURES_DIR = PROJECT_DIR / "figures"
+RESULTS_DIR = PROJECT_DIR / "results"
+MODEL_PATH = PROJECT_DIR / "model.joblib"
 EXPLORATION_FEATURES = ("flavanoids", "color_intensity", "proline")
 
 
@@ -184,6 +187,8 @@ def main():
     evaluate_model(
         selected_name, selected_model, test_features, test_labels, wine.target_names.tolist()
     )
+    joblib.dump(selected_model, MODEL_PATH, compress=3)
+    print(f"Saved fitted pipeline to {MODEL_PATH}")
 
 
 if __name__ == "__main__":

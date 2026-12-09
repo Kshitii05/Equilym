@@ -13,6 +13,35 @@ python -m venv .venv
 .\.venv\Scripts\python.exe train.py
 ```
 
+Training regenerates the figures and reports and saves the fitted scaler and
+classifier together in `model.joblib`.
+
+## Predict a cultivar
+
+Pass exactly 13 finite numbers in the dataset's feature order.
+
+1. `alcohol`
+2. `malic_acid`
+3. `ash`
+4. `alcalinity_of_ash`
+5. `magnesium`
+6. `total_phenols`
+7. `flavanoids`
+8. `nonflavanoid_phenols`
+9. `proanthocyanins`
+10. `color_intensity`
+11. `hue`
+12. `od280/od315_of_diluted_wines`
+13. `proline`
+
+```powershell
+.\.venv\Scripts\python.exe predict.py 14.23 1.71 2.43 15.6 127 2.80 3.06 0.28 2.29 5.64 1.04 3.92 1065
+```
+
+This example is dataset row index 0 and predicts cultivar ID `0`. The JSON
+output also gives probabilities for all three cultivar IDs. Supply measurements
+in the dataset's original units. The saved pipeline applies the fitted scaler.
+
 ## Dataset and exploration
 
 The [scikit-learn Wine dataset](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_wine.html)
@@ -60,6 +89,15 @@ which neighbors vote. At `k=5`, scaling raised mean macro F1 from 0.685 to
 0.951. Scaled logistic regression led on both metrics and was selected before
 evaluating the held-out set.
 
+### What happens if color intensity uses a different scale
+
+If color intensity is recorded on a much larger scale, differences in that
+feature can dominate the distance in unscaled KNN. That can change which
+samples are nearest and which cultivar wins the vote. Standardizing each
+feature inside the pipeline reduces this effect when training and prediction
+measurements use the same units. If only a new input uses different units,
+convert it to the training units before predicting.
+
 ## Held-out evaluation
 
 The selected pipeline was fitted on all 142 training samples and evaluated on
@@ -88,3 +126,8 @@ One test error changes overall accuracy by about 2.8 percentage points. With
 only 10 test wines in `class_2`, one miss changes its recall by 10 points. The
 scores describe this split, and a larger independent sample would give a more
 precise estimate of performance.
+
+## Assistance disclosure
+
+AI assistance was used to draft, implement, and verify the project code and
+documentation.
