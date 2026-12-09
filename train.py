@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pandas as pd
@@ -5,6 +6,7 @@ from matplotlib.figure import Figure
 from sklearn.datasets import load_wine
 from sklearn.dummy import DummyClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import ConfusionMatrixDisplay, classification_report, confusion_matrix
 from sklearn.model_selection import StratifiedKFold, cross_validate, train_test_split
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.pipeline import make_pipeline
@@ -94,6 +96,46 @@ def compare_models(models, features, labels):
     return pd.DataFrame(rows).sort_values("macro_f1_mean", ascending=False)
 
 
+def evaluate_model(model_name, model, features, labels, class_names):
+    predictions = model.predict(features)
+    class_ids = list(range(len(class_names)))
+    matrix = confusion_matrix(labels, predictions, labels=class_ids)
+    report = classification_report(
+        labels, predictions, labels=class_ids, target_names=class_names, output_dict=True
+    )
+    errors = [
+        {"row_index": int(index), "actual": int(actual), "predicted": int(predicted)}
+        for index, actual, predicted in zip(features.index, labels, predictions)
+        if actual != predicted
+    ]
+
+    metrics = {
+        "model": model_name,
+        "test_samples": len(labels),
+        "class_order": class_names,
+        "classification_report": report,
+        "confusion_matrix": matrix.tolist(),
+        "misclassifications": errors,
+    }
+    metrics_path = RESULTS_DIR / "test_metrics.json"
+    metrics_path.write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")
+
+    figure = Figure(figsize=(5.5, 4.8), layout="constrained")
+    axis = figure.subplots()
+    ConfusionMatrixDisplay(matrix, display_labels=class_names).plot(
+        ax=axis, cmap="Blues", colorbar=False, values_format="d"
+    )
+    axis.set_title("Held-out test confusion matrix")
+    figure.savefig(FIGURES_DIR / "confusion_matrix.png", dpi=160)
+
+    print(f"Held-out evaluation of {model_name} on {len(labels)} samples:")
+    print(f"Accuracy: {report['accuracy']:.4f}")
+    print(f"Macro F1: {report['macro avg']['f1-score']:.4f}")
+    print(pd.DataFrame(report).T.loc[class_names, ["precision", "recall", "support"]])
+    print(f"Misclassifications: {len(errors)}")
+    print(f"Saved held-out test metrics to {metrics_path}")
+
+
 def main():
     wine = load_wine(as_frame=True)
     features = wine.data
@@ -108,7 +150,7 @@ def main():
     cultivar_counts.index = wine.target_names
     print(cultivar_counts.to_string())
 
-    train_features, _, train_labels, _ = train_test_split(
+    train_features, test_features, train_labels, test_labels = train_test_split(
         features, labels, test_size=0.20, stratify=labels, random_state=42
     )
     print("First 10 training rows in dataset order:")
@@ -128,13 +170,20 @@ def main():
     plot_correlations(train_features)
     print(f"Saved exploration figures to {FIGURES_DIR}")
 
-    results = compare_models(build_models(), train_features, train_labels)
+    models = build_models()
+    results = compare_models(models, train_features, train_labels)
     print("Training cross-validation results:")
     print(results.to_string(index=False, float_format="{:.4f}".format))
     RESULTS_DIR.mkdir(exist_ok=True)
     results_path = RESULTS_DIR / "cross_validation.csv"
     results.to_csv(results_path, index=False, float_format="%.6f")
     print(f"Saved cross-validation results to {results_path}")
+
+    selected_name = results.iloc[0]["model"]
+    selected_model = models[selected_name].fit(train_features, train_labels)
+    evaluate_model(
+        selected_name, selected_model, test_features, test_labels, wine.target_names.tolist()
+    )
 
 
 if __name__ == "__main__":

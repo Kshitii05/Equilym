@@ -57,5 +57,34 @@ the means and standard deviations of both metrics in
 KNN classifies a sample by the classes of its nearest neighbors. A feature
 with large numeric differences can dominate Euclidean distance and change
 which neighbors vote. At `k=5`, scaling raised mean macro F1 from 0.685 to
-0.951. Scaled logistic regression
-led on both metrics and is the candidate for final held-out evaluation.
+0.951. Scaled logistic regression led on both metrics and was selected before
+evaluating the held-out set.
+
+## Held-out evaluation
+
+The selected pipeline was fitted on all 142 training samples and evaluated on
+the 36 held-out samples. It classified 35 correctly for **97.22% accuracy** and
+**0.971 macro F1**.
+
+| Cultivar | Precision | Recall | Test samples |
+| --- | ---: | ---: | ---: |
+| `class_0` | 1.000 | 1.000 | 12 |
+| `class_1` | 0.933 | 1.000 | 14 |
+| `class_2` | 1.000 | 0.900 | 10 |
+
+Accuracy measures the fraction of samples classified correctly. Macro F1
+averages each cultivar's F1 score, giving each cultivar equal weight regardless
+of its sample count. The [confusion matrix](figures/confusion_matrix.png) shows
+actual classes in rows and predicted classes in columns. Full results are in
+[`results/test_metrics.json`](results/test_metrics.json).
+
+The only error was dataset row index 134, a `class_2` sample predicted as
+`class_1`. The model assigned probabilities of 54.0% to `class_1` and 45.3% to
+`class_2`. Malic acid was the strongest feature contribution in favor of
+`class_1` over `class_2` on this sample. Its value of 1.24 was closer to the
+`class_1` training median of 1.61 than the `class_2` median of 3.265.
+
+One test error changes overall accuracy by about 2.8 percentage points. With
+only 10 test wines in `class_2`, one miss changes its recall by 10 points. The
+scores describe this split, and a larger independent sample would give a more
+precise estimate of performance.
